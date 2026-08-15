@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>JWT Auth Testing</title>
+  </head>
+  <body>
+    <button onclick="login()">Login</button>
+    <button onclick="profile()">Profile</button>
+    <button onclick="authorize()">Authorize</button>
+    <button onclick="apiCheck()">API Check</button>
+
+    <script>
+      // FIX: Corrected spelling to accessToken
+      let accessToken, refreshToken;
+
+      async function login() {
+        const res = await fetch("http://localhost:3000/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            name: "pellurimadhuSudhan<><><><><><>",
+            role: "admin"
+          })
+        });
+        
+        const data = await res.json();
+        accessToken = data.token;
+        refreshToken = data.refreshToken;
+        console.log("Login Data:", data);
+      }
+
+      async function profile() {
+        console.log("Using Token:", accessToken);
+        let res = await fetch("http://localhost:3000/profile", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${accessToken}`
+          }
+        });
+
+        if (res.status === 401) {
+          console.log("Access token expired. Refreshing...");
+          const refreshResponse = await fetch("http://localhost:3000/refresh", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${refreshToken}`
+            }
+          });
+          
+          if (!refreshResponse.ok) {
+            console.log("Refresh token expired. Please login again.");
+            return;
+          }
+
+          const refreshData = await refreshResponse.json();
+          accessToken = refreshData.token;
+          console.log("New Access Token:", accessToken);
+
+          // FIX: Retry the profile request using the NEW accessToken
+          res = await fetch("http://localhost:3000/profile", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${accessToken}`
+            }
+          });
+        }
+        
+        const data = await res.json();
+        console.log("Profile Data:", data);
+      }
+
+      async function authorize() {
+        const res = await fetch('http://localhost:3000/authorize', {
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
+        const data = await res.json();
+        console.log("Authorize Data:", data);
+      }
+
+      async function apiCheck() {
+        const res = await fetch('http://localhost:3000/api', {   
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${accessToken}`
+          }
+        });
+        const data = await res.json();
+        console.log("API Data:", data);
+      }
+    </script>
+  </body>
+</html>
